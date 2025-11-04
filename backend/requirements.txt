@@ -1,0 +1,17 @@
+# backend/requirements.txt
+
+# Web Framework
+Flask
+Flask-CORS
+
+# Database (MongoDB)
+pymongo
+
+# AI/LLM Integration
+openai
+
+# Utilities
+deep-translator
+python-dotenv
+
+# Note: SpeechRecognition and PyAudio are NOT needed since you are skipping the audio part.

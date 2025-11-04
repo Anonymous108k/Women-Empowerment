@@ -3,6 +3,7 @@ import Landing from "./pages/Landingpage";
 import Register from "./pages/Registration/Register";
 import Login from "./pages/Login";
 import Home from "./pages/Home";
+import JobSeekerApplication from "./pages/JobSeekerApplication";
 
 function App() {
   return (
@@ -12,6 +13,7 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/home" element={<Home />} />
+        <Route path="/find-job" element={<JobSeekerApplication/>}/>
       </Routes>
     </Router>
   );

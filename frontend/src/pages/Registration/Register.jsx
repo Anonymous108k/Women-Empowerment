@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { registerUser } from "../../features/auth/authSlice";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom"; // 👈 Import Link
 
 const Register = () => {
   const dispatch = useDispatch();
@@ -69,6 +69,17 @@ const Register = () => {
         >
           {loading ? "Registering..." : "Register"}
         </button>
+
+        {/* 🚀 NEW SIGN-IN OPTION */}
+        <div className="mt-4 text-center">
+          <p className="text-sm text-gray-600">
+            Already a member?{" "}
+            <Link to="/login" className="text-blue-500 hover:text-blue-700 font-medium">
+              Sign In
+            </Link>
+          </p>
+        </div>
+        {/* 🚀 END NEW SIGN-IN OPTION */}
       </form>
     </div>
   );
