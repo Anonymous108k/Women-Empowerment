@@ -32,6 +32,7 @@ except Exception as e:
     
 db = mongo_client['skill_constraint_db']
 applications_collection = db['job_applications']
+job_postings_collection = db['job_postings']
 users_collection = db['users']
 
 
@@ -135,7 +136,7 @@ constraints:
 
         messages = [{"role": "user", "content": prompt}]
         completion = llm_client.chat.completions.create(
-            model="deepseek/deepseek-chat-v3.1:free",
+            model="deepseek/deepseek-chat",
             messages=messages
         )
 
@@ -325,6 +326,75 @@ def submit_job_application():
 
     except Exception as e:
         print(f"Server Error during application processing: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": "Internal server error"}), 500
+
+
+@app.route('/api/submit-job-posting', methods=['POST'])
+def submit_job_posting():
+    try:
+        data = request.get_json()
+        
+        # 1. Basic Mandatory Field Validation
+        if not data or not all(key in data for key in ['name', 'email', 'phoneNumber', 'jobTitle', 'jobDescription']):
+            return jsonify({"error": "Missing mandatory fields (name, email, phoneNumber, jobTitle, jobDescription)"}), 400
+
+        
+        # 2. Process Job Description for skills/qualifications
+        job_description_text = data.get('jobDescription', '') 
+        translated_job_desc = translate_to_english(job_description_text)
+        parsed_job_details = query_deepseek(translated_job_desc, "skills")
+        
+        # 3. Process Required Qualifications
+        qualifications_text = data.get('requiredQualifications', '') 
+        translated_qualifications = translate_to_english(qualifications_text)
+        parsed_qualifications = query_deepseek(translated_qualifications, "skills")
+        
+        # 4. Process Benefits & Perks for constraints/benefits
+        benefits_text = data.get('benefits', '') 
+        translated_benefits = translate_to_english(benefits_text)
+        parsed_benefits = query_deepseek(translated_benefits, "constraints")
+        
+        # 5. Construct the Final Document for Insertion
+        job_posting_document = {
+            # Personal Information
+            "name": data.get('name', ''),
+            "age": data.get('age', ''),
+            "phoneNumber": data.get('phoneNumber', ''),
+            "email": data.get('email', ''),
+            "companyName": data.get('companyName', ''),
+            
+            # Job Details
+            "jobTitle": data.get('jobTitle', ''),
+            "jobCategory": data.get('jobCategory', ''),
+            "experienceRequired": data.get('experienceRequired', ''),
+            "salaryMin": data.get('salaryMin', ''),
+            "salaryMax": data.get('salaryMax', ''),
+            "salaryType": data.get('salaryType', 'yearly'),
+            "jobLocation": data.get('jobLocation', ''),
+            "jobType": data.get('jobType', 'full-time'),
+            "applicationDeadline": data.get('applicationDeadline', ''),
+            
+            # Structured Data from NLP Processing
+            "structured_job_skills": parsed_job_details,
+            "structured_qualifications": parsed_qualifications,
+            "structured_benefits": parsed_benefits,
+        }
+            
+        # 6. Store the final document in job_postings collection
+        job_postings_collection.insert_one(job_posting_document)
+        
+        # 7. Return Success
+        return jsonify({
+            "message": "Job posting processed successfully and stored!", 
+            "extracted_job_skills": parsed_job_details,
+            "extracted_qualifications": parsed_qualifications,
+            "extracted_benefits": parsed_benefits
+        }), 200
+
+    except Exception as e:
+        print(f"Server Error during job posting processing: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({"error": "Internal server error"}), 500
